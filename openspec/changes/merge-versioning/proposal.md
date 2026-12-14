@@ -2,42 +2,37 @@
 
 ## Why
 
-Teams that deploy every merge to their main branch see most entries pile up under "Unreleased" although they are already live, because a version only exists after someone runs `patchnotes release` by hand. Releases must follow the merges automatically, without a manual step, without bot commits and without version conflicts between parallel branches.
+Teams that deploy every merge see entries pile up under "Unreleased" although they are live, because a version only exists after someone runs `patchnotes release` and merges the moved files. In the first consumer 173 entries are waiting. Every merged PR already is a patch, so its version must follow from the merge itself, without a separate release PR or any extra commit.
 
 ## What Changes
 
-- Versions are derived from git history at publish time: every first-parent commit on the configured branch that adds at least one new entry id is one version, dated with its commit date. Bump per version from the types of the entries it adds: any `feature` is a minor bump, otherwise a patch bump, starting from `0.0.0`.
-- **BREAKING**: entries live flat in `<dir>/<id>.md`. `unreleased/`, `vX.Y.Z/` directories and `release.yaml` are no longer valid; `patchnotes check` reports them with the migration command.
+- `patchnotes publish` derives versions from git: every first-parent commit on the release branch that adds new entries is one release, dated with its commit date. A release with a `feature` entry bumps the minor version, any other the patch version.
+- Existing `vX.Y.Z/` directories keep their version and date. Derived versions continue after the highest of them. Nothing has to be migrated, and open branches that add files to `unreleased/` keep working.
+- `patchnotes new` writes `<dir>/<id>.md`, so no folder suggests a pending release step. Entries in `unreleased/` stay valid and are treated the same.
 - **BREAKING**: `patchnotes release` is removed.
-- New config field `branch` (default `main`) names the branch whose merges are versions.
-- `patchnotes publish` only runs on a clean checkout of the configured branch with full history, so every published entry has a version and publishing from a feature branch can no longer remove entries from the server.
-- **BREAKING**: the publish API requires a version for every entry; the viewer drops the "Unreleased" section and label.
-- The agent snippet no longer mentions releases or released directories.
-- CI-ready distribution: the bundled CLI is attached to GitHub releases of this repo, and the README documents a generic GitHub Actions workflow (push to branch, full history, `PATCHNOTES_TOKEN` secret) and the one-time migration for existing projects.
+- **BREAKING**: `patchnotes publish` needs a full git checkout at the tip of the release branch with a clean patch notes directory. Publishing from a feature branch, which removed other entries from the server, now fails.
+- New optional config field `branch`, by default the remote's default branch.
+- The agent snippet says that merging is the release.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `release-history`: how versions, their order, numbers and ship dates are derived from the git history of the configured branch.
+- `release-history`: how versions and ship dates are derived from the git history of the release branch.
 
 ### Modified Capabilities
 
-- `entry-format`: flat directory layout; release metadata files removed.
-- `entry-check`: legacy layout reported as error with migration hint; release file checks removed.
+- `entry-format`: entries directly in the patch notes directory.
 - `entry-scaffolding`: `new` writes `<dir>/<id>.md`.
-- `release-cut`: removed entirely (`patchnotes release`).
+- `release-cut`: removed.
 - `project-config`: new `branch` field.
-- `cli-publish`: branch, clean tree and full history required; versions and dates come from git.
+- `cli-publish`: versions from git, publish guards.
 - `cli-conventions`: help lists no `release` command.
-- `publish-api`: entry version required.
-- `review-viewer`: no Unreleased section, label or link.
 - `agent-snippet`: release rules replaced.
 
 ## Impact
 
-- `packages/schema`: entry path parsing, release metadata removed, publish payload version required, config `branch`.
-- `packages/cli`: new git history module, `check`, `new`, `publish`, `agent-snippet`, help; `release` command, `version.ts` bump keywords removed.
-- `apps/server`: publish validation, viewer routes and timeline without unreleased, i18n keys.
-- Consuming projects: one-time migration commit, `branch` in `patchnotes.yaml` when not `main`, a GitHub Actions workflow and repository secret. Existing hand-cut version numbers are replaced by derived ones; review status survives because it is keyed by entry id.
-- Requires `git` on the machine that publishes.
+- `packages/schema`: entry path, config. `packages/cli`: new history module, `new`, `publish`, `agent-snippet`, help; `release` and version bump code removed. README, docs, demo.
+- `apps/server`: no change. It keeps accepting entries without a version, so server and CLI can be updated in any order.
+- The machine that publishes needs `git`.
+- First publish in an existing project turns all unreleased entries into versions at once. Review status is kept.
