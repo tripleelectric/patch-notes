@@ -99,11 +99,15 @@ Entries SHALL NOT carry review status. A `status` field is rejected like any unk
 - **THEN** parsing fails with an error naming `status` as unknown
 
 ### Requirement: Directory layout
-The patch notes directory SHALL contain `unreleased/` for entries not yet released, one directory per release named `v<MAJOR>.<MINOR>.<PATCH>`, and `media/` for media files. Each entry file's location determines its release.
+The patch notes directory SHALL contain entry files directly as `<id>.md` and media files in `media/`. The release of these entries comes from the git history. Entries in `unreleased/` SHALL be treated the same. A directory `v<MAJOR>.<MINOR>.<PATCH>` from a release cut by hand SHALL determine the release of the entries in it.
+
+#### Scenario: Flat entry
+- **WHEN** an entry lives at `invoice-export.md` in the patch notes directory
+- **THEN** it is valid and has no version directory
 
 #### Scenario: Unreleased entry
 - **WHEN** an entry lives at `unreleased/invoice-export.md`
-- **THEN** its release is resolved as unreleased
+- **THEN** it is valid and has no version directory
 
 #### Scenario: Released entry
 - **WHEN** an entry lives at `v1.4.0/invoice-export.md`
