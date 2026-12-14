@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, openAsBlob } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { mediaPaths, mediaType, type PublishedEntry, type PublishedMedia, type PublishResult } from '@patch-notes/schema'
 import { check } from '../check.js'
+import { deriveReleases } from '../history.js'
 import { parse, UsageError, type Io } from '../io.js'
 import { loadProject, printErrors } from '../project.js'
 
@@ -47,6 +48,17 @@ export async function publishCommand(args: string[], io: Io): Promise<number | '
     printErrors(io, errors)
     return 1
   }
+  const history = await deriveReleases(project.value)
+  if (!history.ok) {
+    io.stderr(history.message)
+    return 1
+  }
+  const versionOf = (entry: (typeof entries)[number]) => entry.version ?? history.versions.get(entry.data.id)
+  const unknown = entries.find((entry) => versionOf(entry) === undefined)
+  if (unknown) {
+    io.stderr(`${posix.join(config.dir, unknown.path)}: not found in the git history, is it ignored by git?`)
+    return 1
+  }
 
   const server = config.server.replace(/\/+$/, '')
   const files = new Map<string, PublishedMedia>()
@@ -64,7 +76,7 @@ export async function publishCommand(args: string[], io: Io): Promise<number | '
         if (!media.some((m) => m.path === path)) media.push(file)
       }
     }
-    payloadEntries.push({ path: entry.path, version: entry.version, data: entry.data, body: entry.body, media })
+    payloadEntries.push({ path: entry.path, version: versionOf(entry)!, data: entry.data, body: entry.body, media })
   }
 
   async function call(path: string, init: RequestInit): Promise<unknown> {
@@ -106,11 +118,11 @@ export async function publishCommand(args: string[], io: Io): Promise<number | '
     const result = (await call('/api/publish', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ entries: payloadEntries, releases, ...(config.appUrl && { appUrl: config.appUrl }) }),
+      body: JSON.stringify({ entries: payloadEntries, releases: [...releases, ...history.releases], ...(config.appUrl && { appUrl: config.appUrl }) }),
     })) as PublishResult
     io.stdout(
       `published to ${server}: ${result.created} created, ${result.updated} updated, ${result.unchanged} unchanged, ` +
-        `${result.removed} removed; ${uploaded} media ${uploaded === 1 ? 'file' : 'files'} uploaded`,
+        `${result.removed} removed; ${uploaded} media ${uploaded === 1 ? 'file' : 'files'} uploaded${history.latest ? `; latest version ${history.latest}` : ''}`,
     )
     return 0
   } catch (error) {

@@ -55,9 +55,9 @@ export const entrySchema = z.strictObject({
 export type EntryData = z.output<typeof entrySchema>
 
 export interface Entry {
-  /** Path relative to the patch notes directory, e.g. `unreleased/invoice-export.md`. */
+  /** Path relative to the patch notes directory, e.g. `invoice-export.md`. */
   path: string
-  /** Release version like `1.4.0`, or null for unreleased. */
+  /** Version of a hand-cut `vX.Y.Z/` directory, or null: then the release comes from the git history. */
   version: string | null
   data: EntryData
   body: string
@@ -65,18 +65,20 @@ export interface Entry {
 
 const VERSION_DIR = /^v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/
 
+/** Version of the directory an entry lives in; null directly in the patch notes directory or in `unreleased/`. */
 export function resolveRelease(relPath: string): Result<string | null> {
   const parts = relPath.split('/')
+  if (parts.length === 1) return { ok: true, value: null }
   const [dir] = parts
   if (parts.length !== 2 || dir === undefined) {
-    return { ok: false, errors: [{ file: relPath, message: 'entry must live directly in "unreleased/" or a "vX.Y.Z/" directory' }] }
+    return { ok: false, errors: [{ file: relPath, message: 'entry must live directly in the patch notes directory' }] }
   }
   if (dir === 'unreleased') return { ok: true, value: null }
   const version = VERSION_DIR.exec(dir)?.[1]
   if (version !== undefined) return { ok: true, value: version }
   return {
     ok: false,
-    errors: [{ file: relPath, message: `unknown directory "${dir}": expected "unreleased" or "vX.Y.Z"` }],
+    errors: [{ file: relPath, message: `unknown directory "${dir}": entries live directly in the patch notes directory` }],
   }
 }
 

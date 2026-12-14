@@ -3,7 +3,7 @@ import { mediaTypeProblem, publishPayloadSchema, resolvePublishedEntry, type Pub
 
 const hash = 'a'.repeat(64)
 const entry: PublishedEntry = {
-  path: 'unreleased/a.md',
+  path: 'a.md',
   version: null,
   data: { id: 'a', title: 'A', type: 'feature', date: '2026-11-14', media: [{ before: 'media/1.png', after: 'media/2.png', caption: 'C' }] },
   body: 'Body',

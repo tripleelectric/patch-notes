@@ -1,7 +1,7 @@
 // Seeds a running patch-notes server with the demo project, two reviewers and review history.
 // Usage: DEMO_URL=http://localhost:3000 PATCHNOTES_TOKEN=... ADMIN_PASSWORD=... node scripts/seed-demo.mjs
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -52,11 +52,34 @@ function publish(dir) {
   console.log(execFileSync(process.execPath, [cli, 'publish'], { cwd: dir, env: { ...process.env }, encoding: 'utf8' }).trim())
 }
 
+const git = (dir, args, date) =>
+  execFileSync('git', ['-c', 'user.name=Demo', '-c', 'user.email=demo@example.com', '-c', 'commit.gpgSign=false', ...args], {
+    cwd: dir,
+    env: { ...process.env, ...(date && { GIT_COMMITTER_DATE: `${date}T12:00:00Z` }) },
+  })
+
+/** Commits the demo project like a real one: hand-cut releases first, then one commit per entry, oldest first. */
+function commitHistory(dir) {
+  const notes = join(dir, '.patchnotes')
+  const entries = readdirSync(notes)
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => ({ name, date: /^date: (\S+)$/m.exec(readFileSync(join(notes, name), 'utf8'))[1] }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+  git(dir, ['init', '-q', '-b', 'main'])
+  git(dir, ['add', '-A', '--', '.', ':(exclude,glob).patchnotes/*.md'])
+  git(dir, ['commit', '-qm', 'Hand-cut releases'])
+  for (const { name, date } of entries) {
+    git(dir, ['add', `.patchnotes/${name}`])
+    git(dir, ['commit', '-qm', `Add ${name}`], date)
+  }
+}
+
 const project = mkdtempSync(join(tmpdir(), 'patchnotes-demo-'))
 try {
   cpSync(join(root, 'examples/demo-project'), project, { recursive: true })
   const config = join(project, 'patchnotes.yaml')
   writeFileSync(config, readFileSync(config, 'utf8').replace(/^server: .*$/m, `server: ${BASE}`))
+  commitHistory(project)
   publish(project)
 
   const admin = await login(ADMIN)
@@ -74,8 +97,9 @@ try {
   await review(petra, 'pdf-umlauts', 'request-changes', 'Der Kundenname stimmt jetzt, aber die Straße zeigt in der PDF-Vorschau noch „K?nigstraße“.')
 
   // The developer fixes the address line and publishes again: the change request is cleared by the update.
-  const entry = join(project, '.patchnotes/unreleased/pdf-umlauts.md')
+  const entry = join(project, '.patchnotes/pdf-umlauts.md')
   writeFileSync(entry, `${readFileSync(entry, 'utf8').trimEnd()}\n\nAdresszeilen nutzen jetzt dieselbe Schrift, Straßennamen mit Umlauten werden also auch korrekt gedruckt.\n`)
+  git(project, ['commit', '-qam', 'Fix address lines in PDFs'])
   publish(project)
   await review(markus, 'pdf-umlauts', 'comment', 'Vorschau für Königstraße und Mühlenweg geprüft, beides passt jetzt.')
   console.log('seeded reviewers and reviews')

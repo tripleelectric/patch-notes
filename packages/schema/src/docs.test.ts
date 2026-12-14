@@ -10,7 +10,7 @@ const block = (lang: string) => {
 }
 
 it('documented example entry parses', () => {
-  const result = parseEntry(block('md'), 'unreleased/invoice-export.md')
+  const result = parseEntry(block('md'), 'invoice-export.md')
   expect(result.ok ? [] : result.errors).toEqual([])
 })
 

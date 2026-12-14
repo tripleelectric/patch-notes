@@ -3,20 +3,18 @@ import { agentSnippetCommand } from './commands/agent-snippet.js'
 import { checkCommand } from './commands/check.js'
 import { newCommand } from './commands/new.js'
 import { publishCommand } from './commands/publish.js'
-import { releaseCommand } from './commands/release.js'
 import { UsageError, type Io } from './io.js'
 
 export const USAGE = `Usage: patchnotes <command> [options]
 
 Commands:
   new <title> --type <feature|fix|change> [--id <id>] [--request <url>]... [--try <link>]
-      Create an entry in unreleased/.
+      Create an entry. It gets its version when it is merged.
   check
       Validate all entries, ids and media files.
-  release <patch|minor|major|X.Y.Z>
-      Move all unreleased entries into a version directory.
   publish
       Upload entries and media to the server in patchnotes.yaml (token from PATCHNOTES_TOKEN).
+      Every merge to the release branch that added entries is a version.
   agent-snippet [--write <file>]
       Print instructions for coding agents, or write them into e.g. AGENTS.md or CLAUDE.md.
 
@@ -26,7 +24,7 @@ Options:
 
 Exit codes: 0 success, 1 validation or operation failed, 2 invalid usage.`
 
-const commands = { new: newCommand, check: checkCommand, release: releaseCommand, publish: publishCommand, 'agent-snippet': agentSnippetCommand }
+const commands = { new: newCommand, check: checkCommand, publish: publishCommand, 'agent-snippet': agentSnippetCommand }
 
 export async function run(argv: string[], io: Io): Promise<number> {
   const [name, ...rest] = argv

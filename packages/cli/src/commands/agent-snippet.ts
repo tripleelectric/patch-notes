@@ -21,7 +21,7 @@ export function snippet(dir: string, language: Language = 'en'): string {
 Every user-visible change (feature, fix or changed behavior) gets a patch note entry, so PM/PO can review it. Write it when the change is done:
 
 1. \`patchnotes new "<title>" --type <${types}> [--request <ticket-url>]... [--try </path/in/app>]\`
-   It creates \`${dir}/unreleased/<id>.md\` and prints the path. The title is plain language a PM understands.
+   It creates \`${dir}/<id>.md\` and prints the path. The title is plain language a PM understands.
    Write the title and body in ${LANGUAGE_NAME[language]}.
 2. Fill in the body sections:
    - \`## ${changed}\`: short and non-technical, from the user's point of view.
@@ -38,8 +38,9 @@ Every user-visible change (feature, fix or changed behavior) gets a patch note e
    \`\`\`
    Images: ${images}. Videos: ${videos}.
 4. Run \`patchnotes check\` and fix every error it reports.
+5. Commit the entry on your branch together with the change. Merging the branch is the release: the version comes from the merge, so there is nothing to move, number or release afterwards.
 
-Do not add a \`status\` field (review status lives on the server), do not edit entries in released \`v*/\` directories, and do not run \`patchnotes release\` or \`patchnotes publish\` unless asked.
+Do not add a \`status\` field (review status lives on the server), do not edit entries in \`v*/\` directories, and do not run \`patchnotes publish\` unless asked.
 ${END}`
 }
 

@@ -38,7 +38,7 @@ export async function newCommand(args: string[], io: Io): Promise<number | 'help
     return 1
   }
   const { dir, config } = project.value
-  const relPath = `unreleased/${id}.md`
+  const relPath = `${id}.md`
   const shown = posix.join(config.dir, relPath)
 
   const data = {
@@ -62,7 +62,7 @@ export async function newCommand(args: string[], io: Io): Promise<number | 'help
     return 1
   }
 
-  await mkdir(join(dir, 'unreleased'), { recursive: true })
+  await mkdir(dir, { recursive: true })
   try {
     await writeFile(join(dir, relPath), content, { flag: 'wx' })
   } catch (error) {

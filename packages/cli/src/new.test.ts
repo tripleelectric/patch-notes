@@ -9,7 +9,7 @@ describe('patchnotes new', () => {
   it('creates a valid entry', async () => {
     const root = await tmpProject()
     const result = await cli(root, 'new', 'Invoice export as CSV', '--type', 'feature')
-    expect(result).toEqual({ code: 0, stdout: '.patchnotes/unreleased/invoice-export-as-csv.md', stderr: '' })
+    expect(result).toEqual({ code: 0, stdout: '.patchnotes/invoice-export-as-csv.md', stderr: '' })
     expect(await readFile(join(root, result.stdout), 'utf8')).toBe(
       '---\nid: invoice-export-as-csv\ntitle: Invoice export as CSV\ntype: feature\ndate: 2026-11-14\n---\n\n' +
         '## What changed\n\n## Why\n\n## Decisions\n',
@@ -40,9 +40,9 @@ describe('patchnotes new', () => {
   it('uses an explicit id', async () => {
     const root = await tmpProject()
     expect((await cli(root, 'new', 'Invoice export', '--type', 'fix', '--id', 'csv-export')).stdout).toBe(
-      '.patchnotes/unreleased/csv-export.md',
+      '.patchnotes/csv-export.md',
     )
-    expect(await readFile(join(root, '.patchnotes/unreleased/csv-export.md'), 'utf8')).toContain('id: csv-export\n')
+    expect(await readFile(join(root, '.patchnotes/csv-export.md'), 'utf8')).toContain('id: csv-export\n')
   })
 
   it('asks for --id when the title has no usable characters', async () => {
