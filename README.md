@@ -83,7 +83,7 @@ Commands, run anywhere inside the project:
 patchnotes new "Invoice export as CSV" --type feature \
   --request https://app.asana.com/0/1/2 --try '/invoices?export=1'
 patchnotes check                 # validate entries, ids, media files; use in CI
-PATCHNOTES_TOKEN=... patchnotes publish   # after a merge: mirror entries and media to the server
+PATCHNOTES_TOKEN=... patchnotes publish   # mirror entries and media to the server, see Publish from CI
 patchnotes agent-snippet --write AGENTS.md   # teach coding agents to write entries (also CLAUDE.md)
 ```
 
@@ -94,6 +94,47 @@ patchnotes agent-snippet --write AGENTS.md   # teach coding agents to write entr
 - `agent-snippet` prints instructions for coding agents; `--write <file>` keeps them up to date between `<!-- patchnotes:start/end -->` markers without touching the rest of the file.
 - Media: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` images and `.mp4`, `.webm` videos, up to 200 MB each.
 - Exit codes: `0` success, `1` validation or operation failed, `2` invalid usage.
+
+## Publish from CI
+
+Let CI publish after every merge, so writing the entry is the only thing left to do in a PR. Store the publish token as the Actions secret `PATCHNOTES_TOKEN` and add a workflow:
+
+```yaml
+name: patchnotes
+on:
+  push:
+    branches: [main]
+    paths: [".patchnotes/**", patchnotes.yaml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: patchnotes
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main          # the newest state, also when runs had to wait
+          fetch-depth: 0     # versions come from the full history
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the CLI
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/patchnotes.js" https://github.com/tripleelectric/patch-notes/releases/download/cli-v0.2.0/patchnotes.js
+          echo "<sha256 from the release notes>  $RUNNER_TEMP/patchnotes.js" | sha256sum --check
+      - run: node "$RUNNER_TEMP/patchnotes.js" publish
+        env:
+          PATCHNOTES_TOKEN: ${{ secrets.PATCHNOTES_TOKEN }}
+```
+
+If the release branch is not `main`, change it in the workflow and set `branch` in `patchnotes.yaml`: `actions/checkout` does not record the default branch of `origin`. A merge done with the workflow token `GITHUB_TOKEN` does not trigger other workflows; start this one with `gh workflow run` in that case.
+
+`scripts/release-cli.sh` builds the CLI and attaches it to a GitHub release `cli-v<version>` of this repo, with the version from `packages/cli/package.json`.
 
 ## Versions
 

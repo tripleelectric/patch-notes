@@ -40,7 +40,7 @@ Every user-visible change (feature, fix or changed behavior) gets a patch note e
 4. Run \`patchnotes check\` and fix every error it reports.
 5. Commit the entry on your branch together with the change. Merging the branch is the release: the version comes from the merge, so there is nothing to move, number or release afterwards.
 
-Do not add a \`status\` field (review status lives on the server), do not edit entries in \`v*/\` directories, and do not run \`patchnotes publish\` unless asked.
+Do not add a \`status\` field (review status lives on the server) and do not edit entries in \`v*/\` directories.
 ${END}`
 }
 

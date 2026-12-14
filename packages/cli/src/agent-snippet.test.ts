@@ -10,10 +10,10 @@ describe('patchnotes agent-snippet', () => {
     expect(result.code).toBe(0)
     expect(result.stdout.startsWith(START)).toBe(true)
     expect(result.stdout.endsWith(END)).toBe(true)
-    for (const text of ['.patchnotes/media/', 'feature|fix|change', '## What changed', '## Why', '## Decisions', 'patchnotes check', '.png', '.webm', '`status`', 'Merging the branch is the release', 'patchnotes publish']) {
+    for (const text of ['.patchnotes/media/', 'feature|fix|change', '## What changed', '## Why', '## Decisions', 'patchnotes check', '.png', '.webm', '`status`', 'Merging the branch is the release']) {
       expect(result.stdout).toContain(text)
     }
-    expect(result.stdout).not.toMatch(/patchnotes release|unreleased/)
+    expect(result.stdout).not.toMatch(/patchnotes (release|publish)|unreleased/)
   })
 
   it('names the content language', async () => {
