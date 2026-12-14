@@ -18,11 +18,11 @@ Gives coding agents accurate, project-specific instructions for writing patch no
 - **THEN** the block mentions `docs/notes/media/`
 
 ### Requirement: Media and limits in instructions
-The block SHALL explain media references with the supported extensions, and SHALL forbid a `status` field, editing entries in released directories, and running `release` or `publish` unless asked.
+The block SHALL explain media references with the supported extensions, SHALL state that the entry is committed with the change and gets its version when the branch is merged, without a release step, and SHALL forbid a `status` field, editing entries in version directories, and running `publish` unless asked.
 
 #### Scenario: Rules present
 - **WHEN** the snippet is printed
-- **THEN** it lists `.png` and `.webm` and mentions `status`, `release` and `publish`
+- **THEN** it lists `.png` and `.webm`, mentions `status` and `publish`, and mentions neither `patchnotes release` nor `unreleased`
 
 ### Requirement: Write into an instructions file
 `patchnotes agent-snippet --write <file>` SHALL replace the existing block between the markers in the file, or append the block separated by a blank line when the file has none, or create the file. Content outside the block SHALL stay byte-for-byte unchanged. The command SHALL print whether the block was created, added or updated.
