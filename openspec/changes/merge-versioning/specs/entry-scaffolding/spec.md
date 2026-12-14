@@ -17,9 +17,17 @@
 - **WHEN** `patchnotes.yaml` sets `language: de`
 - **THEN** the new entry's body has the headings `## Was hat sich geändert`, `## Warum` and `## Entscheidungen`
 
-### Requirement: No overwrite or duplicate id
-The command SHALL fail with exit code 1 and write nothing if an entry with the same id exists in the patch notes directory.
+### Requirement: Id derived from title
+Without `--id`, the id SHALL be derived from the title: letters reduced to ASCII without accents, lowercased, every run of other characters replaced by one `-`, leading and trailing `-` removed, cut to at most 80 characters without a trailing `-`. `--id <id>` SHALL override the derived id.
 
-#### Scenario: Id already released
-- **WHEN** `.patchnotes/invoice-export.md` exists and the user runs `patchnotes new "Invoice export" --type fix`
-- **THEN** no file is written and the error names `.patchnotes/invoice-export.md`
+#### Scenario: Accents and punctuation
+- **WHEN** the title is `Übersicht: Rechnungen & Gutschriften!`
+- **THEN** the id is `ubersicht-rechnungen-gutschriften`
+
+#### Scenario: Explicit id
+- **WHEN** the user passes `--id csv-export`
+- **THEN** the file is `csv-export.md` with `id: csv-export`
+
+#### Scenario: Title without usable characters
+- **WHEN** the title is `!!!` and no `--id` is given
+- **THEN** no file is written, the error asks for `--id` and the exit code is 1
