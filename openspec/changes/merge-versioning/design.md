@@ -4,7 +4,7 @@
 
 An entry's directory is its release today, written by `patchnotes release`. The first consumer merges PRs as merge commits through a queue, so every PR is one first-parent commit on `master`. Agents run `patchnotes publish` after each merge from a checkout at `origin/master`.
 
-Simulated on that consumer (2026-12-14): 173 unreleased entries become 127 releases, `0.3.16` continues to `0.42.1`.
+Derived for that consumer at `aa6d7f3dd` (2026-12-14): its unreleased entries become 132 releases, `0.3.16` continues to `0.43.1`.
 
 ## Goals / Non-Goals
 

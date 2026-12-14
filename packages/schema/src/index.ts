@@ -25,4 +25,5 @@ export {
   type PublishPayload,
   type PublishResult,
 } from './publish.js'
+export { splitFrontmatter } from './yaml.js'
 export type { Result, ValidationError } from './result.js'

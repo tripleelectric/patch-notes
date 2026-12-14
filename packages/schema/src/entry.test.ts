@@ -154,15 +154,15 @@ describe('unknown fields', () => {
 })
 
 describe('directory layout', () => {
-  it('resolves unreleased', () => {
-    expect(valueOf(base).version).toBeNull()
+  it.each(['invoice-export.md', 'unreleased/invoice-export.md'])('resolves %s without a version', (path) => {
+    expect(valueOf(base, path).version).toBeNull()
   })
 
   it('resolves a released version', () => {
     expect(valueOf(base, 'v1.4.0/invoice-export.md').version).toBe('1.4.0')
   })
 
-  it.each(['next/invoice-export.md', 'v1.4/invoice-export.md', 'invoice-export.md', 'unreleased/x/invoice-export.md'])(
+  it.each(['next/invoice-export.md', 'v1.4/invoice-export.md', 'unreleased/x/invoice-export.md'])(
     'rejects %s',
     (path) => {
       expect(errorsOf(base, path)[0]?.file).toBe(path)

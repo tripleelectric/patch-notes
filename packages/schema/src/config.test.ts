@@ -24,6 +24,14 @@ describe('parseConfig', () => {
     expect(parseConfig(content)).toEqual({ ok: true, value: { dir: '.patchnotes', language: 'en' } })
   })
 
+  it('returns a custom branch', () => {
+    expect(parseConfig('branch: production')).toMatchObject({ ok: true, value: { branch: 'production' } })
+  })
+
+  it.each(['""', '-x', 'my branch'])('names an invalid branch %s', (branch) => {
+    expect(fields(`branch: ${branch}`)).toEqual(['branch'])
+  })
+
   it('names an invalid server URL', () => {
     expect(fields('server: patchnotes.example.com')).toEqual(['server'])
   })

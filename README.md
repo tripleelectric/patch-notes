@@ -9,13 +9,12 @@ Work ships ticket by ticket, but gets planned and reviewed as patches. Ticket tr
 ## Idea
 
 - **Entry**: one shipped change. Markdown file with frontmatter: what changed, why (link to the original request), decisions, media (before/after, video), deep link to try it.
-- **Release**: a SemVer version grouping entries, stored as a `vX.Y.Z/` directory. Entries not yet released live in `unreleased/`.
-- **Patch**: a planned release. A single ticket shipped alone is just a small release.
+- **Release**: a merge to the release branch that adds entries. Its SemVer version and ship date come from the git history, so there is no release step.
 - **Source of truth**: files in the project repo. The viewer and integrations only read them.
 
 ## Entry format
 
-`.patchnotes/unreleased/<id>.md`
+`.patchnotes/<id>.md`
 
 ```md
 ---
@@ -52,6 +51,7 @@ patchnotes.yaml       (bearer token)       UI   <  reviewers (login)
 
 - The project repo is the source of truth for entries. The server is a published mirror.
 - `publish` sends a full snapshot and is idempotent (upsert by entry id).
+- Versions are derived from git at publish time: no release commit, no version conflicts between parallel branches.
 - The server owns users and, later, review status and feedback.
 
 ## Configuration
@@ -60,6 +60,7 @@ patchnotes.yaml       (bearer token)       UI   <  reviewers (login)
 
 ```yaml
 dir: .patchnotes                          # default
+branch: main                              # optional, release branch; default: the default branch of origin
 server: https://patchnotes.example.com    # optional
 appUrl: https://app.example.com           # optional, base for path try links
 language: de                              # en (default) or de: headings of new entries, agent instructions
@@ -82,18 +83,26 @@ Commands, run anywhere inside the project:
 patchnotes new "Invoice export as CSV" --type feature \
   --request https://app.asana.com/0/1/2 --try '/invoices?export=1'
 patchnotes check                 # validate entries, ids, media files; use in CI
-patchnotes release minor         # or patch, major, or an explicit 1.4.0
-PATCHNOTES_TOKEN=... patchnotes publish   # mirror entries and media to the server
+PATCHNOTES_TOKEN=... patchnotes publish   # after a merge: mirror entries and media to the server
 patchnotes agent-snippet --write AGENTS.md   # teach coding agents to write entries (also CLAUDE.md)
 ```
 
-- `new` writes `.patchnotes/unreleased/<id>.md` (id from the title, or `--id`) and prints its path. A path `--try` needs `appUrl` in `patchnotes.yaml`.
+- `new` writes `.patchnotes/<id>.md` (id from the title, or `--id`) and prints its path. A path `--try` needs `appUrl` in `patchnotes.yaml`.
 - `check` reports every problem at once as `path: field: message`.
-- `release` runs the check, then moves all `unreleased/` entries into `vX.Y.Z/` and records the ship date in `vX.Y.Z/release.yaml` (today, or `--date YYYY-MM-DD`). It does not touch git.
-- `publish` runs the check, uploads media the server does not have yet and publishes all entries as one snapshot to `server` from `patchnotes.yaml`. Entries deleted from the repo disappear from the viewer; review status is kept unless an entry's content changed.
+- `publish` runs the check, derives the versions, uploads media the server does not have yet and publishes all entries as one snapshot to `server` from `patchnotes.yaml`. Entries deleted from the repo disappear from the viewer; review status is kept unless an entry's content changed.
+- `publish` only runs at the tip of the release branch (`origin/<branch>` as last fetched), with full git history and no uncommitted patch notes. A missed publish is caught up by the next one.
 - `agent-snippet` prints instructions for coding agents; `--write <file>` keeps them up to date between `<!-- patchnotes:start/end -->` markers without touching the rest of the file.
 - Media: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` images and `.mp4`, `.webm` videos, up to 200 MB each.
 - Exit codes: `0` success, `1` validation or operation failed, `2` invalid usage.
+
+## Versions
+
+Every commit on the release branch itself (a merged PR or a direct commit) that adds new entries is one release:
+
+- A release with a `feature` entry bumps the minor version, any other the patch version.
+- An entry belongs to the merge that first added it. Editing, moving or deleting it later changes no version.
+- `vX.Y.Z/` directories from releases cut by hand with earlier CLI versions keep their version and date; derived versions continue after the highest one. Do not add new ones: that renumbers the derived releases.
+- Entries in `unreleased/` from earlier CLI versions are handled like entries directly in `.patchnotes/`. Nothing needs to be moved.
 
 ## Demo
 
@@ -128,7 +137,7 @@ Users: the first admin comes from `ADMIN_*`. Everyone else gets an invite link f
 ## Stack
 
 - `packages/schema`: zod schemas for entry, config and publish payload (shared)
-- `packages/cli`: `new`, `check`, `release`, `publish`
+- `packages/cli`: `new`, `check`, `publish`, `agent-snippet`
 - `apps/server`: Fastify, Prisma (SQLite), Better Auth (invite-only, roles `admin` and `reviewer`), server-rendered TSX via `@kitajs/html`, htmx, Tailwind
 
 ## Roadmap

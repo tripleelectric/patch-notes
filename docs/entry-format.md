@@ -6,15 +6,13 @@ A patch note entry is one shipped change, written as a markdown file with YAML f
 
 ```
 .patchnotes/
-  unreleased/            entries not yet released
-    invoice-export.md
-  v1.4.0/                one directory per release, named vMAJOR.MINOR.PATCH
-    login-redirect.md
+  invoice-export.md      one file per entry
   media/                 images and videos referenced by entries
     invoice-before.png
 ```
 
-- The directory an entry lives in is its release. Releasing means moving the file from `unreleased/` to a version directory.
+- An entry's release is the merge to the release branch that first added it. Version and ship date come from the git history, see [Versions](../README.md#versions).
+- Older projects also have `unreleased/`, treated like the directory itself, and `vMAJOR.MINOR.PATCH/` directories with an optional `release.yaml` (`date: YYYY-MM-DD`), whose entries keep that version.
 - Entry ids are unique across all releases.
 
 ## Fields
@@ -29,14 +27,14 @@ A patch note entry is one shipped change, written as a markdown file with YAML f
 | `try` | no | absolute `http`/`https` URL, or a path starting with `/` resolved against `appUrl` |
 | `media` | no | list of items, each exactly one of `image`, `video`, or `before` and `after`; optional `caption` |
 
-- Media paths are relative to the patch notes directory (not to the entry file), so they stay valid when an entry moves on release. Absolute paths, `..` segments and backslashes are rejected.
+- Media paths are relative to the patch notes directory (not to the entry file), so they stay valid when an entry moves. Absolute paths, `..` segments and backslashes are rejected.
 - Unknown fields are rejected, so typos surface early.
 - Review status is not part of an entry. The server owns it, so publishing never overwrites review results. A `status` field is rejected.
 - What changed, why and the decisions taken go in the markdown body.
 
 ## Example entry
 
-`.patchnotes/unreleased/invoice-export.md`:
+`.patchnotes/invoice-export.md`:
 
 ```md
 ---
@@ -70,6 +68,7 @@ Accounting imports invoices into their own tool every month.
 | Field | Default | Rules |
 | --- | --- | --- |
 | `dir` | `.patchnotes` | relative path inside the project |
+| `branch` | default branch of `origin`, else `main` | git branch whose merges are releases |
 | `server` | none | absolute `http`/`https` URL of the patch-notes server |
 | `appUrl` | none | absolute `http`/`https` URL used to resolve path `try` links |
 

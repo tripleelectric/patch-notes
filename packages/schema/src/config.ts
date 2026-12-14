@@ -13,6 +13,7 @@ export const configSchema = z.strictObject({
     .min(1)
     .refine(isSafeRelativePath, 'must be a relative path inside the project (no absolute paths, ".." or backslashes)')
     .default('.patchnotes'),
+  branch: z.string().regex(/^[^\s-]\S*$/, 'must be a git branch name').optional(),
   server: httpUrl.optional(),
   appUrl: httpUrl.optional(),
   language: z.enum(LANGUAGES).default('en'),
